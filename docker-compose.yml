@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shoppulse_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shoppulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shoppulse_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-shoppulse_erp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shoppulse} -d ${POSTGRES_DB:-shoppulse_erp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: shoppulse_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: shoppulse_backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-shoppulse}:${POSTGRES_PASSWORD:-shoppulse_secret}@postgres:5432/${POSTGRES_DB:-shoppulse_erp}
+      JWT_SECRET: ${JWT_SECRET:-change-this-in-production-super-secret-key}
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: shoppulse_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
