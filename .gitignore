@@ -6,6 +6,8 @@ backend/__pycache__/
 *.db
 *.sqlite3
 .env
+.env.local
+.neon
 
 # Node / Frontend
 frontend/node_modules/
@@ -17,3 +19,6 @@ frontend/.env.local
 # OS / Editor
 .DS_Store
 .pytest_cache/
+.neon
+node_modules/
+.env.local
