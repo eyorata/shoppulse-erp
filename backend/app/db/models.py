@@ -51,7 +51,7 @@ class User(Base):
     email = Column(String, unique=True, nullable=False, index=True)
     full_name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
-    pin_code = Column(String(10), nullable=True)
+    pin_code = Column(String(255), nullable=True)
     role = Column(String, nullable=False, default="owner")  # owner, manager, cashier
     is_active = Column(Boolean, default=True)
     must_change_password = Column(Boolean, default=False)

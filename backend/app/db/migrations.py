@@ -72,6 +72,8 @@ def run_safe_migrations():
                 conn.execute(text("ALTER TABLE users ADD COLUMN totp_enabled BOOLEAN DEFAULT FALSE"))
             if "backup_codes" not in cols:
                 conn.execute(text("ALTER TABLE users ADD COLUMN backup_codes TEXT DEFAULT '[]'"))
+            if engine.dialect.name == "postgresql":
+                conn.execute(text("ALTER TABLE users ALTER COLUMN pin_code TYPE VARCHAR(255)"))
 
         if "products" in insp.get_table_names():
             cols = {c["name"] for c in insp.get_columns("products")}
