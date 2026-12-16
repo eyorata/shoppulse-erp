@@ -9,7 +9,7 @@ import {
   CashVarianceBarChart,
   PieDonutChart,
 } from "@/components/DashboardCharts";
-import { apiFetch, formatMoney, getSession, getActiveBranchId } from "@/lib/api";
+import { apiFetch, API_BASE, formatMoney, getSession, getActiveBranchId } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
   TrendingUp,
@@ -89,8 +89,7 @@ export default function DashboardPage() {
 
   const downloadSalesCsv = async () => {
     const s = getSession();
-    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
-    const res = await fetch(`${base}/analytics/export/sales`, {
+    const res = await fetch(`${API_BASE}/analytics/export/sales`, {
       headers: s?.access_token ? { Authorization: `Bearer ${s.access_token}` } : {},
     });
     const blob = await res.blob();

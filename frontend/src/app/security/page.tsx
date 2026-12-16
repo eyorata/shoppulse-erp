@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { apiFetch, getSession } from "@/lib/api";
+import { apiFetch, API_BASE, getSession } from "@/lib/api";
 import {
   Laptop,
   ShieldCheck,
@@ -61,8 +61,7 @@ export default function SecurityPage() {
 
   const exportCsv = async () => {
     const s = getSession();
-    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
-    const res = await fetch(`${base}/security/events/export`, {
+    const res = await fetch(`${API_BASE}/security/events/export`, {
       credentials: "include",
       headers: s?.access_token ? { Authorization: `Bearer ${s.access_token}` } : {},
     });

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import QuickAddItemModal from "@/components/QuickAddItemModal";
-import { apiFetch, formatMoney, getSession, getActiveBranchId } from "@/lib/api";
+import { apiFetch, API_BASE, formatMoney, getSession, getActiveBranchId } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import {
   Plus,
@@ -294,8 +294,7 @@ export default function InventoryPage() {
             <button
               onClick={async () => {
                 const s = getSession();
-                const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
-                const res = await fetch(`${base}/analytics/export/inventory`, {
+                const res = await fetch(`${API_BASE}/analytics/export/inventory`, {
                   headers: s?.access_token ? { Authorization: `Bearer ${s.access_token}` } : {},
                 });
                 const blob = await res.blob();
@@ -790,7 +789,7 @@ export default function InventoryPage() {
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-base text-slate-900">Bulk Import Items (CSV / Excel)</h3>
               <a
-                href={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/products/csv-template`}
+                href={`${API_BASE}/products/csv-template`}
                 className="inline-flex items-center gap-1 text-indigo-600 font-semibold hover:underline"
               >
                 <Download className="w-3.5 h-3.5" /> Download CSV Template
