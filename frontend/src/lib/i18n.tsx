@@ -43,7 +43,7 @@ const DICT: Record<Lang, Record<string, string>> = {
 
     // Dashboard
     dash_title: "Shop Command Center & Analytics",
-    dash_sub: "Revenue, profit margins, category performance, peak hours, stock health, and cash variance.",
+    dash_sub: "Sales, profit, stock & cash overview.",
     weekly: "Weekly",
     monthly: "Monthly",
     yearly: "Yearly",
@@ -81,7 +81,7 @@ const DICT: Record<Lang, Record<string, string>> = {
 
     // Inventory
     inv_title: "Products & Stock Ledger",
-    inv_sub: "Tap price or stock to edit inline, import CSVs, or archive items without losing history.",
+    inv_sub: "Tap price, stock, or photo to update.",
     inv_starter: "Starter List",
     inv_bulk: "Bulk CSV Import",
     inv_tab_active: "Active",

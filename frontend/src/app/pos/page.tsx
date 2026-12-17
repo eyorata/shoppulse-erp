@@ -185,18 +185,18 @@ export default function PosPage() {
                 key={p.id}
                 onClick={() => addToCart(p)}
                 disabled={p.current_stock <= 0}
-                className="text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-sm transition disabled:opacity-40 flex flex-col justify-between"
+                className="text-left p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-sm transition disabled:opacity-40 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="relative mb-2">
                     {p.image_url ? (
-                      <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-lg object-cover border border-slate-100 shrink-0" />
+                      <img src={p.image_url} alt={p.name} className="w-full h-24 sm:h-28 rounded-lg object-cover border border-slate-100 bg-slate-50" />
                     ) : (
-                      <div className="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-sm flex items-center justify-center shrink-0">
+                      <div className="w-full h-24 sm:h-28 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-xl flex items-center justify-center">
                         {p.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.is_low_stock ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500"}`}>
+                    <span className={`absolute top-1.5 right-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm ${p.is_low_stock ? "bg-red-600 text-white" : "bg-white/90 text-slate-700"}`}>
                       {p.current_stock} {p.base_unit}
                     </span>
                   </div>

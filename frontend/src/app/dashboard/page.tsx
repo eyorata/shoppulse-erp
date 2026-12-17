@@ -263,8 +263,7 @@ export default function DashboardPage() {
         {overview?.by_branch?.length > 1 && getActiveBranchId() === "all" && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Branch-by-Branch Performance (Last 30 Days)</h3>
-              <p className="text-xs text-slate-500">Compare revenue and order volume across all your branches</p>
+              <h3 className="font-bold text-slate-900 text-sm">Branch Performance (30d)</h3>
             </div>
             <HorizontalBarList
               items={overview.by_branch}
@@ -282,7 +281,6 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_cat")}</h3>
-              <p className="text-xs text-slate-500">Revenue share across product categories</p>
             </div>
             <PieDonutChart
               slices={(overview?.categories || []).map((c: any) => ({
@@ -297,7 +295,6 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_pm")}</h3>
-              <p className="text-xs text-slate-500">Cash vs. Telebirr / Mobile Money vs. Bank vs. Credit</p>
             </div>
             <PieDonutChart
               slices={(overview?.payment_methods || []).map((pm: any) => ({
@@ -323,7 +320,6 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_weekday")}</h3>
-              <p className="text-xs text-slate-500">Plan restocking before peak weekend demand</p>
             </div>
             <VerticalBarChart
               data={overview?.by_weekday || []}
@@ -338,7 +334,6 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_hours")}</h3>
-              <p className="text-xs text-slate-500">Schedule cashiers during your highest-traffic hours</p>
             </div>
             <VerticalBarChart
               data={overview?.by_hour || []}
@@ -358,7 +353,6 @@ export default function DashboardPage() {
               <Award className="w-5 h-5 text-indigo-600" />
               <div>
                 <h3 className="font-bold text-slate-900 text-sm">{t("chart_top_prod")}</h3>
-                <p className="text-xs text-slate-500">Best-selling items ranked by net gross profit</p>
               </div>
             </div>
             <HorizontalBarList

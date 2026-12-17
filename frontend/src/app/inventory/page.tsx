@@ -416,9 +416,9 @@ export default function InventoryPage() {
                     />
                     <label title="Tap to upload photo" className="relative cursor-pointer shrink-0 group">
                       {p.image_url ? (
-                        <img src={p.image_url} alt={p.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
+                        <img src={p.image_url} alt={p.name} className="w-16 h-16 rounded-xl object-cover border border-slate-200" />
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center border border-dashed border-indigo-200">
+                        <div className="w-16 h-16 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-base flex items-center justify-center border border-dashed border-indigo-200">
                           {p.name.slice(0, 2).toUpperCase()}
                         </div>
                       )}
@@ -524,9 +524,9 @@ export default function InventoryPage() {
                       <div className="flex items-center gap-2.5">
                         <label title="Click to upload or change photo" className="cursor-pointer shrink-0">
                           {p.image_url ? (
-                            <img src={p.image_url} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-slate-200 hover:opacity-80" />
+                            <img src={p.image_url} alt={p.name} className="w-14 h-14 rounded-xl object-cover border border-slate-200 hover:opacity-80" />
                           ) : (
-                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-[11px] flex items-center justify-center border border-dashed border-indigo-200 hover:bg-indigo-100">
+                            <div className="w-14 h-14 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center border border-dashed border-indigo-200 hover:bg-indigo-100">
                               +Pic
                             </div>
                           )}

@@ -162,10 +162,10 @@ export default function QuickAddItemModal({ open, onClose, onSaved }: QuickAddPr
         <div className="space-y-3">
           <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             {imageUrl ? (
-              <img src={imageUrl} alt="Item preview" className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />
+              <img src={imageUrl} alt="Item preview" className="w-20 h-20 rounded-xl object-cover border border-slate-200 shrink-0" />
             ) : (
-              <div className="w-12 h-12 rounded-lg bg-indigo-50 border border-dashed border-indigo-200 flex items-center justify-center text-indigo-400 shrink-0">
-                <Camera className="w-5 h-5" />
+              <div className="w-20 h-20 rounded-xl bg-indigo-50 border border-dashed border-indigo-200 flex items-center justify-center text-indigo-400 shrink-0">
+                <Camera className="w-7 h-7" />
               </div>
             )}
             <div className="flex-1 min-w-0 space-y-1">
