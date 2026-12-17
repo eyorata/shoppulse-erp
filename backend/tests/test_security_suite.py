@@ -194,7 +194,7 @@ def test_7_offline_sync_and_8_cashier_void_403_and_9_endpoint_coverage():
 
     # 9. Verify every non-public /api route has dependencies (no unprotected business endpoints)
     public_paths = {
-        "/api/health", "/api/templates", "/api/auth/register", "/api/auth/login",
+        "/api/health", "/api/templates", "/api/auth/register", "/api/auth/login", "/api/auth/google",
         "/api/auth/refresh", "/api/auth/logout", "/api/auth/forgot-password",
         "/api/auth/reset-password-otp", "/api/auth/accept-invite", "/api/auth/invite/{token}",
         "/api/products/csv-template", "/api/subscription/plans", "/api/admin/login",

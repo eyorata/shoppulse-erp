@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     AFROMESSAGE_API_KEY: str = ""
     AFROMESSAGE_SENDER_ID: str = ""
 
+    # Google Sign-In
+    GOOGLE_CLIENT_ID: str = ""
+
     class Config:
         env_file = ".env"
 

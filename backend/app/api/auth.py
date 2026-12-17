@@ -1,5 +1,6 @@
 import secrets
 import uuid
+import httpx
 from datetime import datetime, timedelta
 from typing import Optional
 from pydantic import BaseModel, Field
@@ -180,6 +181,78 @@ def register_shop(payload: RegisterRequest, request: Request, response: Response
     }
 
 
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+    remember_device: bool = True
+
+
+def _verify_google_id_token(id_token: str) -> dict:
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google Sign-In is not configured on the server.")
+    try:
+        r = httpx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": id_token}, timeout=8.0)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not reach Google authentication service.")
+    if r.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid Google sign-in token.")
+    info = r.json()
+    if info.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Google token client mismatch.")
+    if str(info.get("email_verified")).lower() != "true" or not info.get("email"):
+        raise HTTPException(status_code=401, detail="Google email is not verified.")
+    return info
+
+
+@router.post("/auth/google")
+def google_login(payload: GoogleAuthRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    info = _verify_google_id_token(payload.id_token)
+    norm_email = info["email"].strip().lower()
+
+    user = db.query(User).filter(User.email.ilike(norm_email)).first()
+    if not user:
+        return {
+            "needs_onboarding": True,
+            "email": norm_email,
+            "full_name": info.get("name") or norm_email.split("@")[0],
+        }
+
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Your account has been suspended or removed.")
+    memberships = db.query(ShopMember).filter(ShopMember.user_id == user.id).all()
+    if memberships and not any(m.status == "active" for m in memberships):
+        raise HTTPException(status_code=403, detail="Your account has been suspended or removed.")
+
+    tenant = db.query(Tenant).filter(Tenant.id == user.tenant_id).first()
+    sess, raw_refresh, csrf_token = _create_user_session(db, user, request, remember=payload.remember_device)
+    _set_auth_cookies(response, raw_refresh, csrf_token, remember=payload.remember_device)
+    token = create_access_token({"sub": user.id, "tenant_id": user.tenant_id, "role": user.role, "tv": user.token_version or 1, "sid": sess.id})
+
+    return {
+        "needs_onboarding": False,
+        "access_token": token,
+        "refresh_token": raw_refresh,
+        "csrf_token": csrf_token,
+        "token_type": "bearer",
+        "session_id": sess.id,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "branch_id": user.branch_id,
+            "must_change_password": bool(user.must_change_password),
+        },
+        "tenant": {
+            "id": tenant.id,
+            "name": tenant.name,
+            "business_type": tenant.business_type,
+            "currency": tenant.currency,
+            "plan_tier": tenant.plan_tier,
+            "subscription_status": tenant.subscription_status,
+        },
+    }
+
+
 @router.post("/auth/login")
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     ident = payload.email.strip().lower()
@@ -229,6 +302,78 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     token = create_access_token({"sub": user.id, "tenant_id": user.tenant_id, "role": user.role, "tv": user.token_version or 1, "sid": sess.id})
 
     return {
+        "access_token": token,
+        "refresh_token": raw_refresh,
+        "csrf_token": csrf_token,
+        "token_type": "bearer",
+        "session_id": sess.id,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "branch_id": user.branch_id,
+            "must_change_password": bool(user.must_change_password),
+        },
+        "tenant": {
+            "id": tenant.id,
+            "name": tenant.name,
+            "business_type": tenant.business_type,
+            "currency": tenant.currency,
+            "plan_tier": tenant.plan_tier,
+            "subscription_status": tenant.subscription_status,
+        },
+    }
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+    remember_device: bool = True
+
+
+def _verify_google_id_token(id_token: str) -> dict:
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google Sign-In is not configured on the server.")
+    try:
+        r = httpx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": id_token}, timeout=8.0)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not reach Google authentication service.")
+    if r.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid Google sign-in token.")
+    info = r.json()
+    if info.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Google token client mismatch.")
+    if str(info.get("email_verified")).lower() != "true" or not info.get("email"):
+        raise HTTPException(status_code=401, detail="Google email is not verified.")
+    return info
+
+
+@router.post("/auth/google")
+def google_login(payload: GoogleAuthRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    info = _verify_google_id_token(payload.id_token)
+    norm_email = info["email"].strip().lower()
+
+    user = db.query(User).filter(User.email.ilike(norm_email)).first()
+    if not user:
+        return {
+            "needs_onboarding": True,
+            "email": norm_email,
+            "full_name": info.get("name") or norm_email.split("@")[0],
+        }
+
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Your account has been suspended or removed.")
+    memberships = db.query(ShopMember).filter(ShopMember.user_id == user.id).all()
+    if memberships and not any(m.status == "active" for m in memberships):
+        raise HTTPException(status_code=403, detail="Your account has been suspended or removed.")
+
+    tenant = db.query(Tenant).filter(Tenant.id == user.tenant_id).first()
+    sess, raw_refresh, csrf_token = _create_user_session(db, user, request, remember=payload.remember_device)
+    _set_auth_cookies(response, raw_refresh, csrf_token, remember=payload.remember_device)
+    token = create_access_token({"sub": user.id, "tenant_id": user.tenant_id, "role": user.role, "tv": user.token_version or 1, "sid": sess.id})
+
+    return {
+        "needs_onboarding": False,
         "access_token": token,
         "refresh_token": raw_refresh,
         "csrf_token": csrf_token,

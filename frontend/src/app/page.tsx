@@ -113,6 +113,7 @@ export default function OnboardingPage() {
   const [rememberDevice, setRememberDevice] = useState(true);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const googleBtnRef = React.useRef<HTMLDivElement | null>(null);
   const [inviteToken, setInviteToken] = useState("");
   const [inviteInfo, setInviteInfo] = useState<any>(null);
 
@@ -153,6 +154,67 @@ export default function OnboardingPage() {
       .then(setTemplates)
       .catch(() => {});
   }, [router]);
+
+  useEffect(() => {
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (!clientId || (mode !== "login" && mode !== "register")) return;
+
+    const initGoogle = () => {
+      const g = (window as any).google;
+      if (!g?.accounts?.id || !googleBtnRef.current) return;
+      g.accounts.id.initialize({
+        client_id: clientId,
+        callback: async (resp: { credential?: string }) => {
+          if (!resp?.credential) return;
+          setError("");
+          setInfoMsg("");
+          setLoading(true);
+          try {
+            const res = await apiFetch("/auth/google", {
+              method: "POST",
+              body: JSON.stringify({ id_token: resp.credential, remember_device: rememberDevice }),
+            });
+            if (res.needs_onboarding) {
+              setMode("register");
+              if (res.full_name) setOwnerName(res.full_name);
+              if (res.email) setEmail(res.email);
+              setInfoMsg("Signed in with Google! Pick your shop name & type below to finish.");
+            } else {
+              setSession(res);
+              localStorage.removeItem("shoppulse_sync_needs_login");
+              router.push(getDefaultRouteForRole(res.user?.role));
+            }
+          } catch (err: any) {
+            setError(err.message || "Google sign-in failed.");
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = "";
+      g.accounts.id.renderButton(googleBtnRef.current, {
+        theme: "outline",
+        size: "large",
+        width: 340,
+        text: "continue_with",
+      });
+    };
+
+    if ((window as any).google?.accounts?.id) {
+      initGoogle();
+      return;
+    }
+    const scriptId = "google-gsi-script";
+    if (!document.getElementById(scriptId)) {
+      const s = document.createElement("script");
+      s.id = scriptId;
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.defer = true;
+      s.onload = initGoogle;
+      document.body.appendChild(s);
+    }
+  }, [mode, rememberDevice, router]);
 
   const getPasswordStrength = (pw: string) => {
     let score = 0;
@@ -357,6 +419,17 @@ export default function OnboardingPage() {
             {error && (
               <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
                 {error}
+              </div>
+            )}
+
+            {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (mode === "login" || mode === "register") && (
+              <div className="mb-5 space-y-3">
+                <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
+                <div className="relative flex items-center justify-center">
+                  <div className="border-t border-slate-200 w-full" />
+                  <span className="bg-white px-3 text-[11px] uppercase tracking-wider text-slate-400">or</span>
+                  <div className="border-t border-slate-200 w-full" />
+                </div>
               </div>
             )}
 
