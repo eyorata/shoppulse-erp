@@ -36,38 +36,38 @@ const FEATURES = [
   {
     icon: ShoppingCart,
     color: "text-emerald-600 bg-emerald-50",
-    title: "Fast POS & Offline Queue",
-    desc: "Barcode scan, touch grid, Cash/Telebirr/Bank/Credit checkout, and automatic 80mm thermal receipts—even when internet drops.",
+    title: "Fast Offline POS",
+    desc: "Barcode scan, Cash/Telebirr/Credit, and 80mm receipts—even offline.",
   },
   {
     icon: Package,
     color: "text-indigo-600 bg-indigo-50",
-    title: "Smart Stock & Velocity Alerts",
-    desc: "Append-only stock ledger, 1-tap CSV import, per-item edit history, and 'Days of Stock Left' predictions before you run out.",
+    title: "Smart Stock Alerts",
+    desc: "Stock ledger, CSV import, item photos, and low-stock warnings.",
   },
   {
     icon: BarChart3,
     color: "text-sky-600 bg-sky-50",
-    title: "Weekly, Monthly & Yearly Graphs",
-    desc: "Merged revenue & profit combo charts, category pie charts, peak hours, dead stock, and low-margin profit trap alerts.",
+    title: "Profit & Sales Graphs",
+    desc: "Weekly, monthly & yearly comparisons, top items, and dead stock.",
   },
   {
     icon: Users,
     color: "text-amber-600 bg-amber-50",
-    title: "Customer Credit (Udhar) & Vendors",
-    desc: "Track regular customers' credit limits and repayments, plus unpaid distributor bills so you never lose money on paper.",
+    title: "Customer Credit & Vendors",
+    desc: "Track customer tabs and supplier balances in one place.",
   },
   {
     icon: GitBranch,
     color: "text-violet-600 bg-violet-50",
-    title: "Multi-Branch & Stock Transfers",
-    desc: "Manage each branch separately or view the whole business combined. Transfer stock between branches with full audit logs.",
+    title: "Multi-Branch Sync",
+    desc: "Control each branch separately or together with stock transfers.",
   },
   {
     icon: Lock,
     color: "text-rose-600 bg-rose-50",
-    title: "4-Role Access & Manager PINs",
-    desc: "Separate views for Owner, Manager, Store Keeper, and Cashier—with PIN-protected voids and instant session revocation.",
+    title: "4-Role Access & PINs",
+    desc: "Owner, Manager, Store Keeper, and Cashier permissions.",
   },
 ];
 
@@ -708,10 +708,10 @@ export default function OnboardingPage() {
       <section id="features" className="max-w-6xl mx-auto px-4 py-16 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-2">
           <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-            Everything a Small Shop Needs to Stop Leaks &amp; Grow Profit
+            Built for Busy Shop Owners
           </h2>
           <p className="text-sm text-slate-500">
-            Designed for busy shop owners—fast daily workflows on phone, tablet, or desktop.
+            Fast daily workflows on phone, tablet, or desktop.
           </p>
         </div>
 
@@ -737,7 +737,7 @@ export default function OnboardingPage() {
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl md:text-3xl font-bold text-slate-900">Simple Monthly Subscriptions</h2>
             <p className="text-sm text-slate-500">
-              Start small and upgrade as you add branches. Includes a 7-day read-only grace period so you never lose data mid-shift.
+              Start small and upgrade anytime. Includes a 7-day grace period.
             </p>
           </div>
 

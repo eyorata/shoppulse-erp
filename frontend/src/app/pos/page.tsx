@@ -185,19 +185,28 @@ export default function PosPage() {
                 key={p.id}
                 onClick={() => addToCart(p)}
                 disabled={p.current_stock <= 0}
-                className="text-left p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-sm transition disabled:opacity-40"
+                className="text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-sm transition disabled:opacity-40 flex flex-col justify-between"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
-                    {p.category}
-                  </span>
-                  <span className={`text-[11px] font-semibold ${p.is_low_stock ? "text-red-600" : "text-slate-400"}`}>
-                    {p.current_stock} {p.base_unit}
-                  </span>
+                <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    {p.image_url ? (
+                      <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-lg object-cover border border-slate-100 shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-sm flex items-center justify-center shrink-0">
+                        {p.name.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.is_low_stock ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500"}`}>
+                      {p.current_stock} {p.base_unit}
+                    </span>
+                  </div>
+                  <div className="font-semibold text-sm text-slate-900 line-clamp-2">{p.name}</div>
                 </div>
-                <div className="font-semibold text-sm text-slate-900 mt-2 line-clamp-2">{p.name}</div>
-                <div className="text-sm font-bold text-slate-900 mt-2 tabular-nums">
-                  {formatMoney(p.sell_price, currency)}
+                <div className="flex items-center justify-between gap-1 mt-2 pt-1.5 border-t border-slate-100">
+                  <span className="text-[10px] font-medium text-indigo-600 truncate">{p.category}</span>
+                  <span className="text-sm font-bold text-slate-900 tabular-nums shrink-0">
+                    {formatMoney(p.sell_price, currency)}
+                  </span>
                 </div>
               </button>
             ))}

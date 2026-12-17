@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import QuickAddItemModal from "@/components/QuickAddItemModal";
 import { apiFetch, API_BASE, formatMoney, getSession, getActiveBranchId } from "@/lib/api";
+import { compressProductImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n";
 import {
   Plus,
@@ -413,6 +414,27 @@ export default function InventoryPage() {
                       onChange={() => toggleSelect(p.id)}
                       className="mt-1"
                     />
+                    <label title="Tap to upload photo" className="relative cursor-pointer shrink-0 group">
+                      {p.image_url ? (
+                        <img src={p.image_url} alt={p.name} className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-xs flex items-center justify-center border border-dashed border-indigo-200">
+                          {p.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const compressed = await compressProductImage(file);
+                          await apiFetch(`/products/${p.id}`, { method: "PATCH", body: JSON.stringify({ image_url: compressed }) });
+                          load();
+                        }}
+                      />
+                    </label>
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 text-sm truncate">{p.name}</div>
                       <div className="text-slate-400">{p.category} • {p.barcode || p.sku || "No SKU"}</div>
@@ -499,8 +521,33 @@ export default function InventoryPage() {
                       />
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-900">{p.name}</div>
-                      <div className="text-slate-400 font-mono text-[11px]">{p.barcode || p.sku || "—"}</div>
+                      <div className="flex items-center gap-2.5">
+                        <label title="Click to upload or change photo" className="cursor-pointer shrink-0">
+                          {p.image_url ? (
+                            <img src={p.image_url} alt={p.name} className="w-9 h-9 rounded-lg object-cover border border-slate-200 hover:opacity-80" />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 font-bold text-[11px] flex items-center justify-center border border-dashed border-indigo-200 hover:bg-indigo-100">
+                              +Pic
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const compressed = await compressProductImage(file);
+                              await apiFetch(`/products/${p.id}`, { method: "PATCH", body: JSON.stringify({ image_url: compressed }) });
+                              load();
+                            }}
+                          />
+                        </label>
+                        <div>
+                          <div className="font-semibold text-slate-900">{p.name}</div>
+                          <div className="text-slate-400 font-mono text-[11px]">{p.barcode || p.sku || "—"}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{p.category}</td>
                     <td className="px-4 py-3 tabular-nums">

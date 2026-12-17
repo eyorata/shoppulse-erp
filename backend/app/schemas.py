@@ -43,6 +43,7 @@ class ProductCreate(BaseModel):
     sell_price: float = Field(..., ge=0)
     reorder_level: float = 5.0
     current_stock: float = 0.0
+    image_url: str = ""
     custom_attributes: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -57,6 +58,7 @@ class ProductUpdate(BaseModel):
     cost_price: Optional[float] = None
     sell_price: Optional[float] = None
     reorder_level: Optional[float] = None
+    image_url: Optional[str] = None
     custom_attributes: Optional[Dict[str, Any]] = None
 
 

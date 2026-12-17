@@ -27,7 +27,7 @@ const DICT: Record<Lang, Record<string, string>> = {
 
     // Onboarding / Auth
     hero_title: "Fast POS, Smart Stock & Problem-Detection ERP for Small Shops.",
-    hero_sub: "Built for grocery stores, mini-markets, pharmacies, and hardware shops. Start with pre-loaded items like oil, wheat, and sugar—never a blank screen.",
+    hero_sub: "Grocery, pharmacy, hardware & clothing—pre-loaded and ready in seconds.",
     launch_demo: "1-Click Launch Demo Grocery Shop (ETB)",
     create_shop: "Create Your Shop",
     sign_in: "Sign In",

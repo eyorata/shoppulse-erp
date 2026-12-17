@@ -49,6 +49,7 @@ def populate_template_and_demo(
             sell_price=p_data["sell_price"],
             reorder_level=p_data.get("reorder_level", 5),
             current_stock=p_data.get("current_stock", 0),
+            image_url=p_data.get("image_url", ""),
             custom_attributes=p_data.get("custom_attributes", {}),
         )
         db.add(p)

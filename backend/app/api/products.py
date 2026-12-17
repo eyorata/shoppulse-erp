@@ -50,6 +50,7 @@ def _serialize_product(p: Product, db: Optional[Session] = None, branch_id: Opti
         "reorder_level": reorder_val,
         "current_stock": stock_val,
         "is_low_stock": stock_val <= reorder_val,
+        "image_url": p.image_url or "",
         "custom_attributes": p.custom_attributes or {},
         "is_active": p.is_active,
         "archived_at": p.archived_at.isoformat() if p.archived_at else None,
@@ -309,6 +310,7 @@ def import_starter_items(
             sell_price=item["sell_price"],
             reorder_level=item.get("reorder_level", 5),
             current_stock=item.get("current_stock", 0),
+            image_url=item.get("image_url", ""),
             custom_attributes=item.get("custom_attributes", {}),
         )
         db.add(p)
@@ -357,6 +359,7 @@ def create_product(
         sell_price=payload.sell_price,
         reorder_level=payload.reorder_level,
         current_stock=payload.current_stock,
+        image_url=payload.image_url,
         custom_attributes=payload.custom_attributes,
     )
     db.add(p)

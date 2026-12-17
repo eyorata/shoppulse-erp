@@ -1,9 +1,52 @@
 from datetime import date, timedelta
 from typing import Dict, List, Any
+from urllib.parse import quote
 
 
 def _future_date(days: int) -> str:
     return (date.today() + timedelta(days=days)).isoformat()
+
+
+_CAT_THEMES = {
+    "oil": ("#FEF3C7", "#D97706", "🫗"),
+    "grain": ("#FEF9C3", "#CA8A04", "🌾"),
+    "flour": ("#FEF9C3", "#CA8A04", "🌾"),
+    "sugar": ("#F1F5F9", "#475569", "🧂"),
+    "spice": ("#FFEDD5", "#EA580C", "🌶️"),
+    "beverage": ("#DBEAFE", "#2563EB", "🥤"),
+    "dairy": ("#E0F2FE", "#0284C7", "🥛"),
+    "antibiotic": ("#DCFCE7", "#16A34A", "💊"),
+    "pain": ("#FEE2E2", "#DC2626", "💊"),
+    "vitamin": ("#FEF3C7", "#D97706", "🍊"),
+    "medical": ("#E0E7FF", "#4F46E5", "🩹"),
+    "cement": ("#E2E8F0", "#334155", "🧱"),
+    "paint": ("#FCE7F3", "#DB2777", "🎨"),
+    "tool": ("#FFEDD5", "#EA580C", "🔧"),
+    "plumbing": ("#DBEAFE", "#2563EB", "🚿"),
+    "apparel": ("#EDE9FE", "#7C3AED", "👕"),
+    "shirt": ("#EDE9FE", "#7C3AED", "👕"),
+    "shoe": ("#F3E8FF", "#9333EA", "👟"),
+    "stationery": ("#E0E7FF", "#4F46E5", "📓"),
+}
+
+
+def _make_item_svg(name: str, category: str) -> str:
+    key = f"{category} {name}".lower()
+    bg, fg, icon = "#EEF2FF", "#4F46E5", "📦"
+    for kw, theme in _CAT_THEMES.items():
+        if kw in key:
+            bg, fg, icon = theme
+            break
+    label = "".join(w[0] for w in name.split()[:2]).upper() or "SP"
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">'
+        f'<rect width="160" height="160" rx="24" fill="{bg}"/>'
+        f'<text x="80" y="84" font-size="56" text-anchor="middle" dominant-baseline="central">{icon}</text>'
+        f'<text x="80" y="136" font-family="system-ui,sans-serif" font-size="16" font-weight="700" '
+        f'fill="{fg}" text-anchor="middle">{label}</text>'
+        f'</svg>'
+    )
+    return f"data:image/svg+xml;utf8,{quote(svg)}"
 
 
 BUSINESS_TEMPLATES: Dict[str, Dict[str, Any]] = {
@@ -242,3 +285,8 @@ BUSINESS_TEMPLATES: Dict[str, Dict[str, Any]] = {
         ],
     },
 }
+
+for _tmpl in BUSINESS_TEMPLATES.values():
+    for _prod in _tmpl.get("products", []):
+        if not _prod.get("image_url"):
+            _prod["image_url"] = _make_item_svg(_prod["name"], _prod.get("category", ""))

@@ -79,6 +79,8 @@ def run_safe_migrations():
             cols = {c["name"] for c in insp.get_columns("products")}
             if "archived_at" not in cols:
                 conn.execute(text("ALTER TABLE products ADD COLUMN archived_at TIMESTAMP"))
+            if "image_url" not in cols:
+                conn.execute(text("ALTER TABLE products ADD COLUMN image_url TEXT DEFAULT ''"))
 
     # Migrate existing users into shop_members if they don't have a membership row yet
     db: Session = SessionLocal()

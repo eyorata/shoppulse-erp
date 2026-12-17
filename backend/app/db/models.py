@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, date
 from sqlalchemy import (
-    Column, String, Boolean, DateTime, Date, Numeric, Integer, ForeignKey, JSON, UniqueConstraint
+    Column, String, Text, Boolean, DateTime, Date, Numeric, Integer, ForeignKey, JSON, UniqueConstraint
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from app.db.session import Base
@@ -107,6 +107,7 @@ class Product(Base):
     sell_price = Column(Numeric(12, 2), nullable=False)
     reorder_level = Column(Numeric(12, 3), default=5)
     current_stock = Column(Numeric(12, 3), default=0)
+    image_url = Column(Text, default="")
     custom_attributes = Column(JSONType, default=dict)
     is_active = Column(Boolean, default=True)
     archived_at = Column(DateTime, nullable=True)

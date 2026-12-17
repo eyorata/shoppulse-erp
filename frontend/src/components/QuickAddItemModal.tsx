@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { AlertTriangle, ChevronDown, ChevronUp, Plus, X } from "lucide-react";
+import { compressProductImage } from "@/lib/image";
+import { AlertTriangle, Camera, ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 
 interface QuickAddProps {
   open: boolean;
@@ -24,6 +25,7 @@ export default function QuickAddItemModal({ open, onClose, onSaved }: QuickAddPr
   const [reorderLevel, setReorderLevel] = useState("5");
   const [expiryDate, setExpiryDate] = useState("");
   const [brand, setBrand] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
 
   // Pick-lists + inline creation
   const [categories, setCategories] = useState<string[]>(["General", "Grains & Flour", "Cooking Oils"]);
@@ -84,6 +86,7 @@ export default function QuickAddItemModal({ open, onClose, onSaved }: QuickAddPr
     setBarcode("");
     setExpiryDate("");
     setBrand("");
+    setImageUrl("");
     setDupWarning("");
     setError("");
   };
@@ -113,6 +116,7 @@ export default function QuickAddItemModal({ open, onClose, onSaved }: QuickAddPr
           current_stock: Number(currentStock || 0),
           reorder_level: Number(reorderLevel || 5),
           barcode: barcode.trim(),
+          image_url: imageUrl.trim(),
           custom_attributes: attrs,
         }),
       });
@@ -156,6 +160,55 @@ export default function QuickAddItemModal({ open, onClose, onSaved }: QuickAddPr
 
         {/* 4 Required Fields */}
         <div className="space-y-3">
+          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            {imageUrl ? (
+              <img src={imageUrl} alt="Item preview" className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />
+            ) : (
+              <div className="w-12 h-12 rounded-lg bg-indigo-50 border border-dashed border-indigo-200 flex items-center justify-center text-indigo-400 shrink-0">
+                <Camera className="w-5 h-5" />
+              </div>
+            )}
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">
+                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                  Upload Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const compressed = await compressProductImage(file);
+                        setImageUrl(compressed);
+                      } catch (err: any) {
+                        setError(err.message || "Could not process image");
+                      }
+                    }}
+                  />
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl("")}
+                    className="text-[11px] text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                type="url"
+                value={imageUrl.startsWith("data:") ? "" : imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="Or paste image link (optional)"
+                className="w-full bg-white border border-slate-200 rounded-md px-2 py-1 text-[11px]"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block font-semibold text-slate-700 mb-1">1. Item Name *</label>
             <input
