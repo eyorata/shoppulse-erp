@@ -148,6 +148,7 @@ export default function OnboardingPage() {
         setInfoMsg("Please sign in to sync your saved offline POS sales.");
       }
     }
+    apiFetch("/health").catch(() => {});
     apiFetch<TemplateInfo[]>("/templates")
       .then(setTemplates)
       .catch(() => {});
@@ -314,7 +315,7 @@ export default function OnboardingPage() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 transition disabled:opacity-50"
               >
                 <Sparkles className="w-4 h-4" />
-                {loading ? "Launching..." : t("launch_demo")}
+                {loading ? "Waking server & setting up demo..." : t("launch_demo")}
                 <ArrowRight className="w-4 h-4" />
               </button>
               <div className="flex items-center gap-4 text-xs text-slate-400">
@@ -325,8 +326,8 @@ export default function OnboardingPage() {
           </div>
 
           {/* Right Onboarding & Auth Card */}
-          <div id="auth-card" className="lg:col-span-7 bg-white text-slate-900 rounded-2xl shadow-2xl p-6 md:p-8">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+          <div id="auth-card" className="lg:col-span-7 bg-white text-slate-900 rounded-2xl shadow-2xl p-4 sm:p-6 md:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => { setError(""); setMode("register"); }}
@@ -633,7 +634,7 @@ export default function OnboardingPage() {
                   disabled={loading}
                   className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition disabled:opacity-50"
                 >
-                  {loading ? "Creating Workspace..." : t("create_btn")}
+                  {loading ? "Setting up your shop (first load may take ~30s)..." : t("create_btn")}
                 </button>
               </form>
             ) : (

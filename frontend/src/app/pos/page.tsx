@@ -179,7 +179,7 @@ export default function PosPage() {
             ))}
           </div>
 
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
             {filtered.map((p) => (
               <button
                 key={p.id}

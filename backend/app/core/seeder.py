@@ -1,4 +1,5 @@
 import random
+import uuid
 from datetime import datetime, timedelta, date
 from sqlalchemy.orm import Session
 from app.core.templates import BUSINESS_TEMPLATES
@@ -122,6 +123,10 @@ def populate_template_and_demo(
     today = date.today()
     payment_methods = ["cash", "cash", "cash", "telebirr", "bank", "credit"]
 
+    sales_batch = []
+    sale_items_batch = []
+    summaries_batch = []
+
     for day_offset in range(44, -1, -1):
         target_date = today - timedelta(days=day_offset)
         # Slight upward trend + weekend boost
@@ -136,20 +141,7 @@ def populate_template_and_demo(
             sale_cost = 0.0
             sale_dt = datetime.combine(target_date, datetime.min.time()) + timedelta(hours=rng.randint(8, 20), minutes=rng.randint(0, 59))
             pm = rng.choice(payment_methods)
-
-            sale = Sale(
-                tenant_id=tenant.id,
-                branch_id=branch.id,
-                cashier_id=cashier.id if order_i % 2 == 0 else owner.id,
-                customer_id=c1.id if pm == "credit" else None,
-                total_amount=0,
-                total_cost=0,
-                payment_method=pm,
-                status="completed",
-                sold_at=sale_dt,
-            )
-            db.add(sale)
-            db.flush()
+            sale_id = str(uuid.uuid4())
 
             for prod in chosen:
                 qty = rng.choice([1, 2, 3])
@@ -157,10 +149,11 @@ def populate_template_and_demo(
                 u_cost = float(prod.cost_price)
                 sale_total += qty * u_price
                 sale_cost += qty * u_cost
-                db.add(
+                sale_items_batch.append(
                     SaleItem(
+                        id=str(uuid.uuid4()),
                         tenant_id=tenant.id,
-                        sale_id=sale.id,
+                        sale_id=sale_id,
                         product_id=prod.id,
                         product_name=prod.name,
                         quantity=qty,
@@ -169,12 +162,24 @@ def populate_template_and_demo(
                     )
                 )
 
-            sale.total_amount = round(sale_total, 2)
-            sale.total_cost = round(sale_cost, 2)
+            sales_batch.append(
+                Sale(
+                    id=sale_id,
+                    tenant_id=tenant.id,
+                    branch_id=branch.id,
+                    cashier_id=cashier.id if order_i % 2 == 0 else owner.id,
+                    customer_id=c1.id if pm == "credit" else None,
+                    total_amount=round(sale_total, 2),
+                    total_cost=round(sale_cost, 2),
+                    payment_method=pm,
+                    status="completed",
+                    sold_at=sale_dt,
+                )
+            )
             day_rev += sale_total
             day_profit += (sale_total - sale_cost)
 
-        db.add(
+        summaries_batch.append(
             DailySalesSummary(
                 tenant_id=tenant.id,
                 summary_date=target_date,
@@ -183,6 +188,11 @@ def populate_template_and_demo(
                 order_count=num_orders,
             )
         )
+
+    db.add_all(sales_batch)
+    db.flush()
+    db.add_all(sale_items_batch)
+    db.add_all(summaries_batch)
 
     # 6. Seed 7 recent Shift Closes (Z-Reports) to power Cash Variance Trend chart
     for s_offset in range(7, 0, -1):
