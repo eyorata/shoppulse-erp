@@ -2,6 +2,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from app.db.session import engine, SessionLocal
 from app.db.models import User, Branch, ShopMember, Product, BranchStock
+from app.core.templates import _make_item_svg
 
 
 DEFAULT_PERMISSIONS = {
@@ -108,6 +109,8 @@ def run_safe_migrations():
         # Migrate existing product stock into branch_stocks for each tenant's main branch
         products = db.query(Product).all()
         for p in products:
+            if not p.image_url:
+                p.image_url = _make_item_svg(p.name, p.category or "")
             has_bs = db.query(BranchStock.id).filter(BranchStock.product_id == p.id).first()
             if not has_bs:
                 main_branch = (
