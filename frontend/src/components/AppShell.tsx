@@ -276,7 +276,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 p-3 sm:p-5 md:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto overflow-x-hidden">
+        <main className="flex-1 p-3 sm:p-5 md:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto overflow-x-auto">
           {children}
         </main>
       </div>

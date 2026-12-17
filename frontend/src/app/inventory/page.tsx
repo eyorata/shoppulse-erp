@@ -585,7 +585,7 @@ export default function InventoryPage() {
 
         {tab === "archived" && (
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[600px] text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
                 <tr>
                   <th className="px-4 py-3">Archived Item</th>
@@ -627,7 +627,7 @@ export default function InventoryPage() {
 
         {tab === "ledger" && (
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[600px] text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
                 <tr>
                   <th className="px-4 py-3">Date</th>
