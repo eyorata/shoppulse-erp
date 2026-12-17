@@ -72,7 +72,7 @@ def _fetch_range_summary(db: Session, tenant_id: str, start_d: date, end_d: date
 
 @router.get("/compare")
 def compare_periods(
-    period: str = Query("weekly", pattern="^(weekly|monthly|yearly|custom)$"),
+    period: str = Query("daily", pattern="^(daily|weekly|monthly|yearly|custom)$"),
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     compare_start: Optional[date] = None,
@@ -83,7 +83,12 @@ def compare_periods(
 ):
     today = date.today()
 
-    if period == "weekly":
+    if period == "daily":
+        cur_end = today
+        cur_start = today
+        prev_end = today - timedelta(days=1)
+        prev_start = prev_end
+    elif period == "weekly":
         cur_end = today
         cur_start = today - timedelta(days=6)
         prev_end = cur_start - timedelta(days=1)

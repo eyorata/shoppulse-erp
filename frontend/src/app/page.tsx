@@ -125,7 +125,7 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("ShopPulse2026!");
   const [pinCode, setPinCode] = useState("1234");
-  const [seedDemo, setSeedDemo] = useState(true);
+  const [seedDemo, setSeedDemo] = useState(false);
 
   useEffect(() => {
     const s = getSession();

@@ -26,7 +26,7 @@ import {
   Download,
 } from "lucide-react";
 
-type PeriodMode = "weekly" | "monthly" | "yearly" | "custom";
+type PeriodMode = "daily" | "weekly" | "monthly" | "yearly" | "custom";
 
 const PM_COLORS: Record<string, string> = {
   cash: "bg-emerald-500",
@@ -38,7 +38,7 @@ const PM_COLORS: Record<string, string> = {
 
 export default function DashboardPage() {
   const { t } = useI18n();
-  const [period, setPeriod] = useState<PeriodMode>("weekly");
+  const [period, setPeriod] = useState<PeriodMode>("daily");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [compareStart, setCompareStart] = useState("");
@@ -121,7 +121,7 @@ export default function DashboardPage() {
                 <Download className="w-3.5 h-3.5 text-indigo-600" /> Export Sales CSV
               </button>
               <div className="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 shadow-sm">
-              {(["weekly", "monthly", "yearly", "custom"] as PeriodMode[]).map((m) => (
+              {(["daily", "weekly", "monthly", "yearly", "custom"] as PeriodMode[]).map((m) => (
                 <button
                   key={m}
                   onClick={() => setPeriod(m)}

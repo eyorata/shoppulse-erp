@@ -44,6 +44,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     // Dashboard
     dash_title: "Shop Command Center & Analytics",
     dash_sub: "Sales, profit, stock & cash overview.",
+    daily: "Daily",
     weekly: "Weekly",
     monthly: "Monthly",
     yearly: "Yearly",
@@ -132,6 +133,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     // Dashboard
     dash_title: "የሱቅ መቆጣጠሪያ እና ትንታኔ",
     dash_sub: "ገቢ፣ የትርፍ ህዳግ፣ የምድብ አፈጻጸም፣ ከፍተኛ ሰዓታት፣ የክምችት ጤና እና የገንዘብ ልዩነት።",
+    daily: "ዕለታዊ",
     weekly: "ሳምንታዊ",
     monthly: "ወርሃዊ",
     yearly: "ዓመታዊ",
@@ -220,6 +222,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     // Dashboard
     dash_title: "Wiirtuu To'annoo fi Xiinxala Suuqii",
     dash_sub: "Galii, bu'aa, raawwii gosa meeshaa, sa'aatii hojii olaanaa, fayyaa kuusaa fi garaagarummaa maallaqaa.",
+    daily: "Guyyaa",
     weekly: "Torbanii",
     monthly: "Ji'aa",
     yearly: "Waggaa",
