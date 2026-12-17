@@ -46,6 +46,9 @@ export default function DashboardPage() {
   const [cmpData, setCmpData] = useState<any>(null);
   const [problems, setProblems] = useState<any>(null);
   const [overview, setOverview] = useState<any>(null);
+  const [piePeriod, setPiePeriod] = useState<PeriodMode>("monthly");
+  const [pieStart, setPieStart] = useState("");
+  const [pieEnd, setPieEnd] = useState("");
   const [currency, setCurrency] = useState("ETB");
 
   useEffect(() => {
@@ -53,8 +56,16 @@ export default function DashboardPage() {
     if (s?.tenant?.currency) setCurrency(s.tenant.currency);
     const bid = getActiveBranchId();
     apiFetch(`/analytics/problems?branch_id=${encodeURIComponent(bid)}`).then(setProblems).catch(() => {});
-    apiFetch(`/analytics/overview?days=30&branch_id=${encodeURIComponent(bid)}`).then(setOverview).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const bid = getActiveBranchId();
+    let url = `/analytics/overview?period=${piePeriod}&branch_id=${encodeURIComponent(bid)}`;
+    if (piePeriod === "custom" && pieStart && pieEnd) {
+      url += `&start_date=${pieStart}&end_date=${pieEnd}`;
+    }
+    apiFetch(url).then(setOverview).catch(() => {});
+  }, [piePeriod, pieStart, pieEnd]);
 
   useEffect(() => {
     const bid = getActiveBranchId();
@@ -277,7 +288,33 @@ export default function DashboardPage() {
         )}
 
         {/* Row 2: Pie / Donut Charts — Sales by Category + Payment Methods Mix */}
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Breakdown Range (default 30 days)</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {piePeriod === "custom" && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <input type="date" value={pieStart} onChange={(e) => setPieStart(e.target.value)} className="border border-slate-200 rounded-lg px-2 py-1 bg-white" />
+                  <span className="text-slate-400">–</span>
+                  <input type="date" value={pieEnd} onChange={(e) => setPieEnd(e.target.value)} className="border border-slate-200 rounded-lg px-2 py-1 bg-white" />
+                </div>
+              )}
+              <div className="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 shadow-sm">
+                {(["daily", "weekly", "monthly", "yearly", "custom"] as PeriodMode[]).map((m) => (
+                  <button
+                    key={`pie-${m}`}
+                    onClick={() => setPiePeriod(m)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize transition ${
+                      piePeriod === m ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {t(m)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="grid lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_cat")}</h3>
@@ -312,6 +349,7 @@ export default function DashboardPage() {
               centerLabel="Payments"
               currency={currency}
             />
+          </div>
           </div>
         </div>
 

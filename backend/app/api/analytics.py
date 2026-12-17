@@ -326,14 +326,32 @@ def get_problem_detection(user: User = Depends(require_permission("reports.view"
 
 @router.get("/overview")
 def get_shop_charts_overview(
-    days: int = Query(30, ge=7, le=365),
+    days: int = Query(30, ge=1, le=365),
+    period: Optional[str] = Query(None, pattern="^(daily|weekly|monthly|yearly|custom)$"),
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     branch_id: Optional[str] = Query(None),
     user: User = Depends(require_permission("profit.view")),
     db: Session = Depends(get_db),
 ):
-    """Rich shop metrics for dashboard bar charts: categories, payment methods, peak hours, weekdays, branch comparison, and inventory valuation."""
+    """Rich shop metrics for dashboard bar & pie charts: categories, payment methods, peak hours, weekdays, branch comparison, and inventory valuation."""
     tid = user.tenant_id
-    since_dt = datetime.utcnow() - timedelta(days=days)
+    today = date.today()
+    until_dt = None
+    if period == "daily":
+        since_dt = datetime.combine(today, datetime.min.time())
+    elif period == "weekly":
+        since_dt = datetime.combine(today - timedelta(days=6), datetime.min.time())
+    elif period == "monthly":
+        since_dt = datetime.combine(today - timedelta(days=29), datetime.min.time())
+    elif period == "yearly":
+        since_dt = datetime.combine(date(today.year, 1, 1), datetime.min.time())
+    elif period == "custom":
+        since_dt = datetime.combine(start_date or (today - timedelta(days=29)), datetime.min.time())
+        if end_date:
+            until_dt = datetime.combine(end_date + timedelta(days=1), datetime.min.time())
+    else:
+        since_dt = datetime.utcnow() - timedelta(days=days)
     eff_branch = branch_id if branch_id else (user.branch_id if user.role != "owner" else "all")
 
     # 1. Inventory Valuation & Stock Health (branch-aware)
@@ -370,6 +388,8 @@ def get_shop_charts_overview(
 
     # 2. Sales in window -> Payment Methods, Day of Week, Peak Hours
     sales_q = db.query(Sale).filter(Sale.tenant_id == tid, Sale.status == "completed", Sale.sold_at >= since_dt)
+    if until_dt:
+        sales_q = sales_q.filter(Sale.sold_at < until_dt)
     if eff_branch and eff_branch != "all":
         sales_q = sales_q.filter(Sale.branch_id == eff_branch)
     sales = sales_q.all()
@@ -418,6 +438,8 @@ def get_shop_charts_overview(
         .join(Sale, Sale.id == SaleItem.sale_id)
         .filter(SaleItem.tenant_id == tid, Sale.status == "completed", Sale.sold_at >= since_dt)
     )
+    if until_dt:
+        si_q = si_q.filter(Sale.sold_at < until_dt)
     if eff_branch and eff_branch != "all":
         si_q = si_q.filter(Sale.branch_id == eff_branch)
     sale_items = si_q.all()
