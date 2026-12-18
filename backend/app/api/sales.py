@@ -1,6 +1,7 @@
-from typing import Optional
-from datetime import datetime, date
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Optional, List
+from datetime import datetime, date, time
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.db.session import get_db
@@ -251,3 +252,99 @@ def void_sale(
     ))
     db.commit()
     return {"id": sale.id, "status": "voided"}
+
+
+@router.get("/history-csv-template")
+def download_sales_history_template():
+    csv_body = (
+        "date,revenue,cost,orders,payment_method,notes\n"
+        "2026-12-01,4500,3600,14,cash,Paper notebook total\n"
+        "2026-12-02,5200,4100,18,telebirr,Morning + evening shift\n"
+    )
+    return Response(
+        content=csv_body,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="shoppulse_past_sales_template.csv"'},
+    )
+
+
+class PastSaleEntry(BaseModel):
+    sale_date: date
+    revenue: float = Field(..., ge=0)
+    cost: Optional[float] = Field(None, ge=0)
+    profit: Optional[float] = None
+    orders: int = Field(1, ge=1, le=5000)
+    payment_method: str = "cash"
+    notes: str = ""
+
+
+class PastSalesImportRequest(BaseModel):
+    entries: List[PastSaleEntry] = Field(..., min_length=1, max_length=500)
+    branch_id: Optional[str] = None
+
+
+@router.post("/import-history", status_code=status.HTTP_201_CREATED)
+def import_past_sales(
+    payload: PastSalesImportRequest,
+    user: User = Depends(require_permission("sales.create")),
+    tenant: Tenant = Depends(require_active_subscription),
+    db: Session = Depends(get_db),
+):
+    target_branch_id = payload.branch_id or user.branch_id
+    if not target_branch_id:
+        mb = db.query(Branch).filter(Branch.tenant_id == tenant.id).first()
+        target_branch_id = mb.id if mb else None
+
+    total_rev = 0.0
+    imported = 0
+    for entry in payload.entries:
+        rev = round(float(entry.revenue), 2)
+        if entry.cost is not None:
+            cost = round(float(entry.cost), 2)
+        elif entry.profit is not None:
+            cost = round(max(0.0, rev - float(entry.profit)), 2)
+        else:
+            cost = round(rev * 0.8, 2)
+
+        pm = entry.payment_method if entry.payment_method in ("cash", "telebirr", "mobile_money", "bank", "credit") else "cash"
+        sale = Sale(
+            tenant_id=tenant.id,
+            branch_id=target_branch_id,
+            cashier_id=user.id,
+            total_amount=rev,
+            total_cost=cost,
+            payment_method=pm,
+            status="completed",
+            sold_at=datetime.combine(entry.sale_date, time(12, 0)),
+        )
+        db.add(sale)
+
+        summary = db.query(DailySalesSummary).filter(
+            DailySalesSummary.tenant_id == tenant.id,
+            DailySalesSummary.summary_date == entry.sale_date,
+        ).first()
+        if summary:
+            summary.revenue = round(float(summary.revenue or 0) + rev, 2)
+            summary.gross_profit = round(float(summary.gross_profit or 0) + (rev - cost), 2)
+            summary.order_count = int(summary.order_count or 0) + int(entry.orders)
+        else:
+            db.add(DailySalesSummary(
+                tenant_id=tenant.id,
+                summary_date=entry.sale_date,
+                revenue=rev,
+                gross_profit=round(rev - cost, 2),
+                order_count=int(entry.orders),
+            ))
+        total_rev += rev
+        imported += 1
+
+    db.add(AuditLog(
+        tenant_id=tenant.id,
+        user_id=user.id,
+        action="sales.history_imported",
+        entity_type="sale",
+        entity_id=tenant.id,
+        details={"entries": imported, "total_revenue": round(total_rev, 2)},
+    ))
+    db.commit()
+    return {"imported_count": imported, "total_revenue": round(total_rev, 2)}
