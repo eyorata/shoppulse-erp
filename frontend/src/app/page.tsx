@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { apiFetch, getSession, setSession, getDefaultRouteForRole } from "@/lib/api";
 import { useI18n, LanguageSwitcher } from "@/lib/i18n";
+import { ThemeToggle } from "@/lib/theme";
 
 interface TemplateInfo {
   id: string;
@@ -324,6 +325,7 @@ export default function OnboardingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle dark />
             <LanguageSwitcher dark />
             <button
               onClick={() => {
@@ -408,7 +410,6 @@ export default function OnboardingPage() {
                   {t("sign_in")}
                 </button>
               </div>
-              <LanguageSwitcher dark />
             </div>
 
             {infoMsg && (

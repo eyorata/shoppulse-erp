@@ -24,9 +24,29 @@ import {
   CreditCard,
   BarChart2,
   Download,
+  SlidersHorizontal,
+  Plus,
+  Minus,
+  X,
 } from "lucide-react";
 
 type PeriodMode = "daily" | "weekly" | "monthly" | "yearly" | "custom";
+
+const WIDGET_CATALOG = [
+  { id: "kpis", label: "KPI Summary Cards" },
+  { id: "comparison", label: "Revenue & Profit Chart" },
+  { id: "branch_perf", label: "Branch Performance" },
+  { id: "pie_cat", label: "Sales by Category (Pie)" },
+  { id: "pie_pm", label: "Payment Methods (Pie)" },
+  { id: "weekday_sales", label: "Busiest Days of Week" },
+  { id: "peak_hours", label: "Peak Shop Hours" },
+  { id: "top_performers", label: "Top Profit Performers" },
+  { id: "cash_variance", label: "Cash Variance Trend" },
+  { id: "stock_health", label: "Stock Health & Alerts" },
+  { id: "dead_stock", label: "Dead Stock & Margin Traps" },
+] as const;
+
+const DEFAULT_WIDGETS = WIDGET_CATALOG.map((w) => w.id);
 
 const PM_COLORS: Record<string, string> = {
   cash: "bg-emerald-500",
@@ -50,8 +70,17 @@ export default function DashboardPage() {
   const [pieStart, setPieStart] = useState("");
   const [pieEnd, setPieEnd] = useState("");
   const [currency, setCurrency] = useState("ETB");
+  const [customizing, setCustomizing] = useState(false);
+  const [visibleWidgets, setVisibleWidgets] = useState<string[]>(DEFAULT_WIDGETS);
 
   useEffect(() => {
+    const savedW = localStorage.getItem("shoppulse_dashboard_widgets");
+    if (savedW) {
+      try {
+        const parsed = JSON.parse(savedW);
+        if (Array.isArray(parsed) && parsed.length > 0) setVisibleWidgets(parsed);
+      } catch {}
+    }
     const s = getSession();
     if (s?.tenant?.currency) setCurrency(s.tenant.currency);
     const bid = getActiveBranchId();
@@ -81,6 +110,14 @@ export default function DashboardPage() {
 
   const kpis = cmpData?.kpis;
   const inv = overview?.inventory_summary;
+  const hasWidget = (id: string) => visibleWidgets.includes(id);
+  const toggleWidget = (id: string) => {
+    const next = visibleWidgets.includes(id)
+      ? visibleWidgets.filter((w) => w !== id)
+      : [...visibleWidgets, id];
+    setVisibleWidgets(next);
+    localStorage.setItem("shoppulse_dashboard_widgets", JSON.stringify(next));
+  };
 
   const renderDelta = (pct: number | undefined) => {
     if (pct === undefined) return null;
@@ -126,6 +163,16 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
               <button
+                onClick={() => setCustomizing(!customizing)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold shadow-sm transition ${
+                  customizing
+                    ? "bg-indigo-600 border-indigo-600 text-white"
+                    : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" /> Customize
+              </button>
+              <button
                 onClick={downloadSalesCsv}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm"
               >
@@ -146,6 +193,43 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Customize Dashboard Widgets Drawer */}
+        {customizing && (
+          <div className="bg-white rounded-xl border border-indigo-200 p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-900">Add or Remove Dashboard Widgets</span>
+              <button
+                onClick={() => {
+                  setVisibleWidgets(DEFAULT_WIDGETS);
+                  localStorage.setItem("shoppulse_dashboard_widgets", JSON.stringify(DEFAULT_WIDGETS));
+                }}
+                className="text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                Reset All
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {WIDGET_CATALOG.map((w) => {
+                const active = hasWidget(w.id);
+                return (
+                  <button
+                    key={w.id}
+                    onClick={() => toggleWidget(w.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      active
+                        ? "bg-indigo-50 border-indigo-300 text-indigo-700"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+                    }`}
+                  >
+                    {active ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                    {w.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Custom Date Range Picker */}
         {period === "custom" && (
@@ -174,6 +258,7 @@ export default function DashboardPage() {
         )}
 
         {/* 6 KPI Metric Cards */}
+        {hasWidget("kpis") && (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
           <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
             <div className="flex items-center justify-between mb-1.5">
@@ -251,8 +336,10 @@ export default function DashboardPage() {
             <div className="text-[11px] text-slate-400 mt-1">Owed to distributors</div>
           </div>
         </div>
+        )}
 
         {/* Row 1: Merged Performance Combo Chart (Revenue Bars + Profit Bars + Previous Period Trend Line) */}
+        {hasWidget("comparison") && (
         <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -265,13 +352,21 @@ export default function DashboardPage() {
                 </p>
               )}
             </div>
-            <BarChart2 className="w-4 h-4 text-indigo-600" />
+            <div className="flex items-center gap-2">
+              <BarChart2 className="w-4 h-4 text-indigo-600" />
+              {customizing && (
+                <button onClick={() => toggleWidget("comparison")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <ComparisonChart series={cmpData?.series || []} currency={currency} />
         </div>
+        )}
 
         {/* Row 1b: Branch-by-Branch Comparison (when Owner has multiple branches & viewing All Branches) */}
-        {overview?.by_branch?.length > 1 && getActiveBranchId() === "all" && (
+        {hasWidget("branch_perf") && overview?.by_branch?.length > 1 && getActiveBranchId() === "all" && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">Branch Performance (30d)</h3>
@@ -288,6 +383,7 @@ export default function DashboardPage() {
         )}
 
         {/* Row 2: Pie / Donut Charts — Sales by Category + Payment Methods Mix */}
+        {(hasWidget("pie_cat") || hasWidget("pie_pm")) && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-500">Breakdown Range (default 30 days)</span>
@@ -315,9 +411,15 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="grid lg:grid-cols-2 gap-6">
+          {hasWidget("pie_cat") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div>
+            <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_cat")}</h3>
+              {customizing && (
+                <button onClick={() => toggleWidget("pie_cat")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <PieDonutChart
               slices={(overview?.categories || []).map((c: any) => ({
@@ -328,10 +430,17 @@ export default function DashboardPage() {
               currency={currency}
             />
           </div>
+          )}
 
+          {hasWidget("pie_pm") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div>
+            <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_pm")}</h3>
+              {customizing && (
+                <button onClick={() => toggleWidget("pie_pm")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <PieDonutChart
               slices={(overview?.payment_methods || []).map((pm: any) => ({
@@ -350,14 +459,23 @@ export default function DashboardPage() {
               currency={currency}
             />
           </div>
+          )}
           </div>
         </div>
+        )}
 
         {/* Row 3: Busiest Days of the Week + Peak Shop Hours */}
+        {(hasWidget("weekday_sales") || hasWidget("peak_hours")) && (
         <div className="grid lg:grid-cols-2 gap-6">
+          {hasWidget("weekday_sales") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <div>
+            <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_weekday")}</h3>
+              {customizing && (
+                <button onClick={() => toggleWidget("weekday_sales")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <VerticalBarChart
               data={overview?.by_weekday || []}
@@ -368,10 +486,17 @@ export default function DashboardPage() {
               currency={currency}
             />
           </div>
+          )}
 
+          {hasWidget("peak_hours") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <div>
+            <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">{t("chart_hours")}</h3>
+              {customizing && (
+                <button onClick={() => toggleWidget("peak_hours")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <VerticalBarChart
               data={overview?.by_hour || []}
@@ -382,16 +507,25 @@ export default function DashboardPage() {
               currency={currency}
             />
           </div>
+          )}
         </div>
+        )}
 
         {/* Row 4: Top Profit Performers Bar Chart + Cash Variance Diverging Bar Chart */}
+        {(hasWidget("top_performers") || hasWidget("cash_variance")) && (
         <div className="grid lg:grid-cols-2 gap-6">
+          {hasWidget("top_performers") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-indigo-600" />
-              <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-indigo-600" />
                 <h3 className="font-bold text-slate-900 text-sm">{t("chart_top_prod")}</h3>
               </div>
+              {customizing && (
+                <button onClick={() => toggleWidget("top_performers")} title="Remove widget" className="p-1 rounded-md hover:bg-red-50 text-slate-400 hover:text-red-600">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             <HorizontalBarList
               items={problems?.top_performers || []}
@@ -402,7 +536,9 @@ export default function DashboardPage() {
               currency={currency}
             />
           </div>
+          )}
 
+          {hasWidget("cash_variance") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5 text-slate-700" />
@@ -413,10 +549,14 @@ export default function DashboardPage() {
             </div>
             <CashVarianceBarChart data={problems?.cash_variance || []} currency={currency} />
           </div>
+          )}
         </div>
+        )}
 
         {/* Row 5: Stock Health & Problem Detection Alerts */}
+        {(hasWidget("stock_health") || hasWidget("dead_stock")) && (
         <div className="grid lg:grid-cols-2 gap-6">
+          {hasWidget("stock_health") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -469,7 +609,9 @@ export default function DashboardPage() {
               ))}
             </div>
           </div>
+          )}
 
+          {hasWidget("dead_stock") && (
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -503,7 +645,9 @@ export default function DashboardPage() {
               ))}
             </div>
           </div>
+          )}
         </div>
+        )}
       </div>
     </AppShell>
   );

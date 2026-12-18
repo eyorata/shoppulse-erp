@@ -19,9 +19,11 @@ import {
   Menu,
   X,
   KeyRound,
+  Plus,
 } from "lucide-react";
 import { getSession, clearSession, AuthSession, apiFetch, setSession, getActiveBranchId, setActiveBranchId, getDefaultRouteForRole } from "@/lib/api";
 import { useI18n, LanguageSwitcher } from "@/lib/i18n";
+import { ThemeToggle } from "@/lib/theme";
 
 const NAV_ITEMS = [
   { href: "/dashboard", key: "nav_dashboard", icon: LayoutDashboard, roles: ["owner", "manager"] },
@@ -46,6 +48,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [passErr, setPassErr] = useState("");
   const [shops, setShops] = useState<any[]>([]);
   const [branchId, setBranchId] = useState("all");
+  const [showAddBranch, setShowAddBranch] = useState(false);
+  const [newBranchName, setNewBranchName] = useState("");
+  const [newBranchLoc, setNewBranchLoc] = useState("");
+  const [branchErr, setBranchErr] = useState("");
 
   useEffect(() => {
     const s = getSession();
@@ -126,6 +132,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="font-semibold text-sm truncate">{session.tenant.name}</div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle dark />
           <LanguageSwitcher dark />
           <Link
             href="/pos"
@@ -169,10 +176,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {shops.length > 0 && (
-            <div className="px-2 pb-3 mb-2 border-b border-slate-800">
-              <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
-                Active Branch
-              </label>
+            <div className="px-2 pb-3 mb-2 border-b border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-[10px] uppercase tracking-wider text-slate-400">
+                  Active Branch
+                </label>
+                {session.user.role === "owner" && (
+                  <button
+                    type="button"
+                    onClick={() => { setBranchErr(""); setShowAddBranch(true); }}
+                    className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-400 hover:text-indigo-300"
+                  >
+                    <Plus className="w-3 h-3" /> Branch ({shops.length}/
+                    {session.tenant.plan_tier === "business" ? 5 : session.tenant.plan_tier === "growth" ? 2 : 1})
+                  </button>
+                )}
+              </div>
               <select
                 value={branchId}
                 onChange={(e) => {
@@ -215,8 +234,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-4 border-t border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">Language</span>
+          <div className="flex items-center justify-between gap-2">
+            <ThemeToggle dark />
             <LanguageSwitcher dark />
           </div>
           <div className="flex items-center justify-between text-xs text-slate-400">
@@ -353,6 +372,72 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             />
             <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold">
               Save Password & Continue
+            </button>
+          </form>
+        </div>
+      )}
+
+      {showAddBranch && (
+        <div className="fixed inset-0 bg-slate-950/60 flex items-center justify-center p-4 z-50">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBranchErr("");
+              try {
+                const created = await apiFetch("/team/shops", {
+                  method: "POST",
+                  body: JSON.stringify({ name: newBranchName.trim(), location: newBranchLoc.trim() }),
+                });
+                setShops((prev) => [...prev, created]);
+                setNewBranchName("");
+                setNewBranchLoc("");
+                setShowAddBranch(false);
+              } catch (err: any) {
+                setBranchErr(err.message || "Could not add branch.");
+              }
+            }}
+            className="bg-white rounded-2xl p-6 max-w-sm w-full space-y-4 text-xs shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-slate-900">Add New Branch</h3>
+              <button type="button" onClick={() => setShowAddBranch(false)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-slate-500">
+              Plan: <span className="font-semibold capitalize">{session.tenant.plan_tier}</span> ({shops.length}/
+              {session.tenant.plan_tier === "business" ? 5 : session.tenant.plan_tier === "growth" ? 2 : 1} branches used)
+            </div>
+            {branchErr && (
+              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 space-y-1">
+                <div>{branchErr}</div>
+                <Link href="/billing" onClick={() => setShowAddBranch(false)} className="inline-block font-bold underline text-indigo-700">
+                  Upgrade Subscription Plan →
+                </Link>
+              </div>
+            )}
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Branch Name *</label>
+              <input
+                required
+                minLength={2}
+                value={newBranchName}
+                onChange={(e) => setNewBranchName(e.target.value)}
+                placeholder="e.g., Bole Branch"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Location (Optional)</label>
+              <input
+                value={newBranchLoc}
+                onChange={(e) => setNewBranchLoc(e.target.value)}
+                placeholder="e.g., Bole Medhanialem"
+                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+              Create Branch
             </button>
           </form>
         </div>
