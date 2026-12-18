@@ -1,5 +1,6 @@
 from typing import Optional, List
 from datetime import datetime, date, time
+import uuid
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
@@ -257,9 +258,9 @@ def void_sale(
 @router.get("/history-csv-template")
 def download_sales_history_template():
     csv_body = (
-        "date,revenue,cost,orders,payment_method,notes\n"
-        "2026-12-01,4500,3600,14,cash,Paper notebook total\n"
-        "2026-12-02,5200,4100,18,telebirr,Morning + evening shift\n"
+        "date,item,quantity,revenue,cost,orders,payment_method,notes\n"
+        "2026-12-01,Sunflower Cooking Oil 1L,10,2850,2400,6,cash,Paper notebook total\n"
+        "2026-12-02,,1,5200,4100,18,telebirr,Full day summary (no item)\n"
     )
     return Response(
         content=csv_body,
@@ -275,6 +276,9 @@ class PastSaleEntry(BaseModel):
     profit: Optional[float] = None
     orders: int = Field(1, ge=1, le=5000)
     payment_method: str = "cash"
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
+    quantity: float = Field(1.0, gt=0)
     notes: str = ""
 
 
@@ -295,6 +299,10 @@ def import_past_sales(
         mb = db.query(Branch).filter(Branch.tenant_id == tenant.id).first()
         target_branch_id = mb.id if mb else None
 
+    products = db.query(Product).filter(Product.tenant_id == tenant.id).all()
+    prod_by_id = {p.id: p for p in products}
+    prod_by_name = {p.name.strip().lower(): p for p in products}
+
     total_rev = 0.0
     imported = 0
     for entry in payload.entries:
@@ -307,7 +315,9 @@ def import_past_sales(
             cost = round(rev * 0.8, 2)
 
         pm = entry.payment_method if entry.payment_method in ("cash", "telebirr", "mobile_money", "bank", "credit") else "cash"
+        sale_id = str(uuid.uuid4())
         sale = Sale(
+            id=sale_id,
             tenant_id=tenant.id,
             branch_id=target_branch_id,
             cashier_id=user.id,
@@ -318,6 +328,24 @@ def import_past_sales(
             sold_at=datetime.combine(entry.sale_date, time(12, 0)),
         )
         db.add(sale)
+
+        matched_prod = None
+        if entry.product_id and entry.product_id in prod_by_id:
+            matched_prod = prod_by_id[entry.product_id]
+        elif entry.product_name and entry.product_name.strip().lower() in prod_by_name:
+            matched_prod = prod_by_name[entry.product_name.strip().lower()]
+
+        if matched_prod:
+            qty = float(entry.quantity or 1.0)
+            db.add(SaleItem(
+                tenant_id=tenant.id,
+                sale_id=sale_id,
+                product_id=matched_prod.id,
+                product_name=matched_prod.name,
+                quantity=qty,
+                unit_price=round(rev / qty, 2),
+                unit_cost=round(cost / qty, 2),
+            ))
 
         summary = db.query(DailySalesSummary).filter(
             DailySalesSummary.tenant_id == tenant.id,

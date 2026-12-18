@@ -20,8 +20,11 @@ export default function OperationsPage() {
   const [err, setErr] = useState("");
 
   // Past sales (pre-adoption) state
+  const [products, setProducts] = useState<any[]>([]);
   const [histMode, setHistMode] = useState<"manual" | "csv">("manual");
   const [pastDate, setPastDate] = useState("");
+  const [pastProductId, setPastProductId] = useState("");
+  const [pastQty, setPastQty] = useState("1");
   const [pastRev, setPastRev] = useState("");
   const [pastCost, setPastCost] = useState("");
   const [pastOrders, setPastOrders] = useState("1");
@@ -29,6 +32,8 @@ export default function OperationsPage() {
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [colDate, setColDate] = useState("");
+  const [colItem, setColItem] = useState("");
+  const [colQty, setColQty] = useState("");
   const [colRev, setColRev] = useState("");
   const [colCost, setColCost] = useState("");
   const [colOrders, setColOrders] = useState("");
@@ -40,6 +45,7 @@ export default function OperationsPage() {
     apiFetch("/shifts").then(setShifts).catch(() => {});
     apiFetch("/staff").then(setStaff).catch(() => {});
     apiFetch("/audit").then(setAuditLogs).catch(() => {});
+    apiFetch("/products").then(setProducts).catch(() => {});
   };
 
   useEffect(() => {
@@ -62,6 +68,8 @@ export default function OperationsPage() {
           entries: [
             {
               sale_date: pastDate,
+              product_id: pastProductId || undefined,
+              quantity: pastProductId ? Number(pastQty || 1) : 1,
               revenue: Number(pastRev),
               cost: pastCost ? Number(pastCost) : undefined,
               orders: Number(pastOrders || 1),
@@ -108,6 +116,8 @@ export default function OperationsPage() {
     setCsvRows(rows);
     const pick = (kws: string[]) => headers.find((h) => kws.some((k) => h.toLowerCase().includes(k))) || "";
     setColDate(pick(["date", "day", "sold", "time"]) || headers[0] || "");
+    setColItem(pick(["item", "product", "name", "sku"]));
+    setColQty(pick(["qty", "quantity", "units"]));
     setColRev(pick(["rev", "total", "amount", "sales", "price"]) || headers[1] || "");
     setColCost(pick(["cost", "expense", "buy"]));
     setColOrders(pick(["order", "count", "qty", "tx"]));
@@ -125,6 +135,8 @@ export default function OperationsPage() {
     try {
       const idx = (name: string) => csvHeaders.indexOf(name);
       const iD = idx(colDate);
+      const iI = colItem ? idx(colItem) : -1;
+      const iQ = colQty ? idx(colQty) : -1;
       const iR = idx(colRev);
       const iC = colCost ? idx(colCost) : -1;
       const iO = colOrders ? idx(colOrders) : -1;
@@ -137,6 +149,8 @@ export default function OperationsPage() {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || isNaN(rev) || rev < 0) return null;
           return {
             sale_date: rawDate,
+            product_name: iI >= 0 && r[iI] ? r[iI] : undefined,
+            quantity: iQ >= 0 && r[iQ] ? Math.max(0.01, Number(r[iQ]) || 1) : 1,
             revenue: rev,
             cost: iC >= 0 && r[iC] ? Number(String(r[iC]).replace(/[^0-9.-]/g, "")) : undefined,
             orders: iO >= 0 && r[iO] ? Math.max(1, parseInt(r[iO], 10) || 1) : 1,
@@ -339,14 +353,28 @@ export default function OperationsPage() {
           </div>
 
           {histMode === "manual" ? (
-            <form onSubmit={handleImportPastManual} className="grid sm:grid-cols-5 gap-3 items-end text-xs">
+            <form onSubmit={handleImportPastManual} className="grid sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end text-xs">
               <div>
                 <label className="block text-slate-500 mb-1">Sale Date *</label>
                 <input type="date" required value={pastDate} onChange={(e) => setPastDate(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-2" />
               </div>
               <div>
-                <label className="block text-slate-500 mb-1">Total Sales ({currency}) *</label>
-                <input type="number" step="0.01" required value={pastRev} onChange={(e) => setPastRev(e.target.value)} placeholder="4500" className="w-full border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" />
+                <label className="block text-slate-500 mb-1">Item (Optional)</label>
+                <select value={pastProductId} onChange={(e) => setPastProductId(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-2">
+                  <option value="">-- Daily Total Only --</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-500 mb-1">Qty / Total ({currency}) *</label>
+                <div className="flex gap-1.5">
+                  {pastProductId && (
+                    <input type="number" step="0.01" min={0.01} value={pastQty} onChange={(e) => setPastQty(e.target.value)} placeholder="Qty" className="w-16 border border-slate-300 rounded-lg px-2 py-2 tabular-nums" />
+                  )}
+                  <input type="number" step="0.01" required value={pastRev} onChange={(e) => setPastRev(e.target.value)} placeholder="4500" className="flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-2 tabular-nums" />
+                </div>
               </div>
               <div>
                 <label className="block text-slate-500 mb-1">Cost (Optional)</label>
@@ -355,7 +383,7 @@ export default function OperationsPage() {
               <div>
                 <label className="block text-slate-500 mb-1">Orders / Method</label>
                 <div className="flex gap-1.5">
-                  <input type="number" min={1} value={pastOrders} onChange={(e) => setPastOrders(e.target.value)} className="w-16 border border-slate-300 rounded-lg px-2 py-2 tabular-nums" />
+                  <input type="number" min={1} value={pastOrders} onChange={(e) => setPastOrders(e.target.value)} className="w-14 border border-slate-300 rounded-lg px-2 py-2 tabular-nums" />
                   <select value={pastPm} onChange={(e) => setPastPm(e.target.value)} className="flex-1 border border-slate-300 rounded-lg px-2 py-2">
                     <option value="cash">Cash</option>
                     <option value="telebirr">Telebirr</option>
@@ -365,7 +393,7 @@ export default function OperationsPage() {
                 </div>
               </div>
               <button type="submit" disabled={importingHist} className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50">
-                {importingHist ? "Saving..." : "Add Past Day"}
+                {importingHist ? "Saving..." : "Add Past Sale"}
               </button>
             </form>
           ) : (
@@ -387,11 +415,25 @@ export default function OperationsPage() {
               {csvHeaders.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                   <div className="font-semibold text-slate-700">Match your CSV columns ({csvRows.length} rows detected):</div>
-                  <div className="grid sm:grid-cols-5 gap-2">
+                  <div className="grid sm:grid-cols-3 lg:grid-cols-7 gap-2">
                     <div>
                       <label className="block text-[11px] text-slate-500 mb-1">Date Column *</label>
                       <select value={colDate} onChange={(e) => setColDate(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 bg-white">
                         {csvHeaders.map((h) => <option key={`d-${h}`} value={h}>{h}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Item (Optional)</label>
+                      <select value={colItem} onChange={(e) => setColItem(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 bg-white">
+                        <option value="">-- Daily Total --</option>
+                        {csvHeaders.map((h) => <option key={`i-${h}`} value={h}>{h}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">Qty (Optional)</label>
+                      <select value={colQty} onChange={(e) => setColQty(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 bg-white">
+                        <option value="">-- Default 1 --</option>
+                        {csvHeaders.map((h) => <option key={`q-${h}`} value={h}>{h}</option>)}
                       </select>
                     </div>
                     <div>
